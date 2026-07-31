@@ -1,5 +1,7 @@
 import { buildPlanNodes, planEdges, computeCriticalPathDays, type PlanNode } from '../rules/documentPlan';
 import type { EvaluationResult } from '../rules/engine';
+import { useLanguage } from '../i18n/LanguageContext';
+import type { TranslationKey } from '../i18n/translations';
 
 interface Props {
   evaluation: EvaluationResult;
@@ -23,7 +25,7 @@ function nodeCenter(id: string) {
   return { cx: p.x + p.w / 2, cy: p.y + p.h / 2 };
 }
 
-function PlanDiagram({ nodes }: { nodes: PlanNode[] }) {
+function PlanDiagram({ nodes, t }: { nodes: PlanNode[]; t: (key: TranslationKey, vars?: Record<string, string | number>) => string }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <svg viewBox="0 0 620 220" className="h-auto w-full min-w-[560px]">
@@ -72,7 +74,7 @@ function PlanDiagram({ nodes }: { nodes: PlanNode[] }) {
                 {node.label}
               </text>
               <text x={cx} y={p.y + p.h / 2 + 14} textAnchor="middle" fontSize={11} fill="#64748b">
-                {held ? 'Already held' : `Needed · ${node.days} days`}
+                {held ? t('alreadyHeld') : t('neededDays', { n: node.days })}
               </text>
             </g>
           );
@@ -83,7 +85,8 @@ function PlanDiagram({ nodes }: { nodes: PlanNode[] }) {
 }
 
 export function DocumentPlanScreen({ evaluation, onViewVerdict }: Props) {
-  const planNodes = buildPlanNodes(evaluation);
+  const { t } = useLanguage();
+  const planNodes = buildPlanNodes(evaluation, t);
   const neededNodes = planNodes.filter((n) => n.status === 'needed');
   const criticalPath = computeCriticalPathDays(planNodes);
   const sumOfAll = neededNodes.reduce((sum, n) => sum + n.days, 0);
@@ -92,55 +95,52 @@ export function DocumentPlanScreen({ evaluation, onViewVerdict }: Props) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">Document plan</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          What's already held and what's still needed to clear the two failing checks — and how long that
-          actually takes on the calendar.
-        </p>
+        <h2 className="text-lg font-semibold text-slate-900">{t('documentPlanTitle')}</h2>
+        <p className="mt-1 text-sm text-slate-500">{t('documentPlanDesc')}</p>
       </div>
 
-      <PlanDiagram nodes={planNodes} />
+      <PlanDiagram nodes={planNodes} t={t} />
 
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <p className="text-sm font-semibold text-slate-800">Critical path, not sum</p>
+        <p className="text-sm font-semibold text-slate-800">{t('criticalPathTitle')}</p>
         <ul className="mt-2 flex flex-col gap-1 text-sm text-slate-600">
           {neededNodes.map((n) => (
             <li key={n.id} className="flex justify-between">
               <span>{n.label}</span>
-              <span className="font-medium text-slate-800">{n.days} days</span>
+              <span className="font-medium text-slate-800">{t('daysSuffix', { n: n.days })}</span>
             </li>
           ))}
         </ul>
         {slowest ? (
           <>
             <p className="mt-3 text-sm text-slate-600">
-              {neededNodes.map((n) => n.days).join(' + ')} = {sumOfAll} days of total effort — but{' '}
-              <span className="font-medium text-slate-800">{slowest.label.toLowerCase()}</span> and the other fix
-              don't depend on each other, so they can happen in parallel.
+              {t('totalEffortLine', {
+                sum: `${neededNodes.map((n) => n.days).join(' + ')}`,
+                total: sumOfAll,
+                label: slowest.label.toLowerCase(),
+              })}
             </p>
             <div className="mt-3 rounded-md bg-blue-50 p-3 text-sm text-blue-900">
-              Longest path: <span className="font-semibold">max({neededNodes.map((n) => n.days).join(', ')}) = {criticalPath} days</span>{' '}
-              (documents can be fixed in parallel, not sequentially).
+              {t('longestPath')}
+              <span className="font-semibold">
+                {t('longestPathDetail', { list: neededNodes.map((n) => n.days).join(', '), n: criticalPath })}
+              </span>
+              {t('parallelNote')}
             </div>
           </>
         ) : (
-          <div className="mt-3 rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">
-            All documents are already held — no fixes needed, 0 days.
-          </div>
+          <div className="mt-3 rounded-md bg-emerald-50 p-3 text-sm text-emerald-900">{t('allHeld')}</div>
         )}
       </div>
 
-      <p className="text-xs text-slate-500">
-        This {criticalPath}-day figure is the same number shown as "Fix time needed" on the Verdict screen — both
-        read from the same rule config, so they can't drift apart.
-      </p>
+      <p className="text-xs text-slate-500">{t('sameFigureNote', { n: criticalPath })}</p>
 
       <button
         type="button"
         onClick={onViewVerdict}
         className="self-start rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
       >
-        See verdict →
+        {t('seeVerdict')}
       </button>
     </div>
   );

@@ -149,20 +149,18 @@ function AppContent() {
             </svg>
           </div>
           <div className="flex-1">
-            <h1 className="text-lg font-bold tracking-tight sm:text-xl">PreCheck</h1>
-            <p className="text-xs text-blue-100 sm:text-sm">
-              Document-consistency risk prediction · National Scholarship Portal (Post-Matric)
-            </p>
+            <h1 className="text-lg font-bold tracking-tight sm:text-xl">{t('appTitle')}</h1>
+            <p className="text-xs text-blue-100 sm:text-sm">{t('appSubtitle')}</p>
           </div>
           <div className="rounded border border-blue-700 bg-blue-800 px-2.5 py-1 text-xs text-blue-100">
-            As on {referenceDateLabel}
+            {t('asOn', { date: referenceDateLabel })}
           </div>
         </div>
       </header>
 
       <nav className="sticky top-0 z-10 border-b border-blue-950 bg-blue-800 shadow-sm">
         <div className="mx-auto flex max-w-4xl gap-1 overflow-x-auto px-2">
-          {TABS.map((tab, i) => (
+          {TAB_KEYS.map((tab, i) => (
             <button
               key={tab.id}
               type="button"
@@ -180,7 +178,7 @@ function AppContent() {
               >
                 {i + 1}
               </span>
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           ))}
         </div>
@@ -214,14 +212,21 @@ function AppContent() {
       <footer className="mt-8 border-t-4 border-amber-500 bg-blue-950 text-blue-200">
         <div className="mx-auto max-w-4xl px-4 py-5 text-xs leading-relaxed">
           <p>
-            PreCheck is an independent hackathon prototype. It is <span className="font-semibold text-blue-100">not</span> an
-            official Government of India service and is not affiliated with the Department of School Education &amp;
-            Literacy or the National Scholarship Portal.
+            {t('footerDisclaimerPre')} <span className="font-semibold text-blue-100">{t('footerDisclaimerNot')}</span>{' '}
+            {t('footerDisclaimerPost')}
           </p>
-          <p className="mt-2 text-blue-400">Scheme rules reference: guideline_2026 · Reference date used throughout: {referenceDateLabel}</p>
+          <p className="mt-2 text-blue-400">{t('footerSchemeRef', { date: referenceDateLabel })}</p>
         </div>
       </footer>
     </div>
+  );
+}
+
+function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }
 

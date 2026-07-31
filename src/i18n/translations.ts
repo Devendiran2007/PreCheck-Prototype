@@ -224,7 +224,7 @@ const dict = {
 export type TranslationKey = keyof typeof dict;
 
 export function translate(lang: Lang, key: TranslationKey, vars?: Vars): string {
-  const template = dict[key]?.[lang] ?? dict[key]?.en ?? key;
+  const template: string = dict[key]?.[lang] ?? dict[key]?.en ?? key;
   if (!vars) return template;
   return Object.entries(vars).reduce(
     (str, [name, value]) => str.replaceAll(`{{${name}}}`, String(value)),

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { DocumentFields } from '../data/documents';
+import { useLanguage } from '../i18n/LanguageContext';
 
 interface Props {
   documents: DocumentFields;
@@ -38,6 +39,7 @@ function DocCard({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function ReviewScreen({ documents, onChange, onContinue }: Props) {
+  const { t } = useLanguage();
   const update = <K extends keyof DocumentFields>(
     doc: K,
     field: keyof DocumentFields[K],
@@ -55,18 +57,15 @@ export function ReviewScreen({ documents, onChange, onContinue }: Props) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-lg font-semibold text-slate-900">Review extracted fields</h2>
-        <p className="mt-1 text-sm text-slate-500">
-          These values stand in for what document extraction would have produced. Edit any field — the verdict
-          on the next screen recomputes live from the rule engine, nothing here is scripted.
-        </p>
+        <h2 className="text-lg font-semibold text-slate-900">{t('reviewTitle')}</h2>
+        <p className="mt-1 text-sm text-slate-500">{t('reviewDesc')}</p>
       </div>
 
-      <DocCard title="Aadhaar">
-        <Field field={{ label: 'Name', value: documents.aadhaar.name, onChange: (v) => update('aadhaar', 'name', v) }} />
+      <DocCard title={t('docAadhaar')}>
+        <Field field={{ label: t('fieldName'), value: documents.aadhaar.name, onChange: (v) => update('aadhaar', 'name', v) }} />
         <Field
           field={{
-            label: 'Date of birth',
+            label: t('fieldDob'),
             value: documents.aadhaar.dob,
             onChange: (v) => update('aadhaar', 'dob', v),
             type: 'date',
@@ -74,11 +73,11 @@ export function ReviewScreen({ documents, onChange, onContinue }: Props) {
         />
       </DocCard>
 
-      <DocCard title="Marksheet">
-        <Field field={{ label: 'Name', value: documents.marksheet.name, onChange: (v) => update('marksheet', 'name', v) }} />
+      <DocCard title={t('docMarksheet')}>
+        <Field field={{ label: t('fieldName'), value: documents.marksheet.name, onChange: (v) => update('marksheet', 'name', v) }} />
         <Field
           field={{
-            label: 'Date of birth',
+            label: t('fieldDob'),
             value: documents.marksheet.dob,
             onChange: (v) => update('marksheet', 'dob', v),
             type: 'date',
@@ -86,30 +85,30 @@ export function ReviewScreen({ documents, onChange, onContinue }: Props) {
         />
         <Field
           field={{
-            label: 'Academic year',
+            label: t('fieldAcademicYear'),
             value: documents.marksheet.academicYear,
             onChange: (v) => update('marksheet', 'academicYear', v),
           }}
         />
       </DocCard>
 
-      <DocCard title="Bank passbook">
+      <DocCard title={t('docBankPassbook')}>
         <Field
           field={{
-            label: 'Account holder name',
+            label: t('fieldAccountHolderName'),
             value: documents.bankPassbook.accountHolderName,
             onChange: (v) => update('bankPassbook', 'accountHolderName', v),
           }}
         />
         <Field
-          field={{ label: 'IFSC code', value: documents.bankPassbook.ifsc, onChange: (v) => update('bankPassbook', 'ifsc', v) }}
+          field={{ label: t('fieldIfsc'), value: documents.bankPassbook.ifsc, onChange: (v) => update('bankPassbook', 'ifsc', v) }}
         />
       </DocCard>
 
-      <DocCard title="Income certificate">
+      <DocCard title={t('docIncomeCertificate')}>
         <Field
           field={{
-            label: 'Annual income (₹)',
+            label: t('fieldAnnualIncome'),
             value: String(documents.incomeCertificate.annualIncome),
             onChange: (v) => update('incomeCertificate', 'annualIncome', v),
             type: 'number',
@@ -117,7 +116,7 @@ export function ReviewScreen({ documents, onChange, onContinue }: Props) {
         />
         <Field
           field={{
-            label: 'Issue date',
+            label: t('fieldIssueDate'),
             value: documents.incomeCertificate.issueDate,
             onChange: (v) => update('incomeCertificate', 'issueDate', v),
             type: 'date',
@@ -130,10 +129,8 @@ export function ReviewScreen({ documents, onChange, onContinue }: Props) {
         onClick={onContinue}
         className="mt-2 self-start rounded-md bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
       >
-        See verdict →
+        {t('seeVerdict')}
       </button>
-
-      {/* Future item: toggle field labels between English and Tamil. */}
     </div>
   );
 }

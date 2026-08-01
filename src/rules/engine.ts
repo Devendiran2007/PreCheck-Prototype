@@ -47,6 +47,42 @@ export function isExactMatch(nameA: string, nameB: string): boolean {
   return nameA.trim() === nameB.trim();
 }
 
+function clampScore(n: number): number {
+  return Math.max(0, Math.min(100, Math.round(n)));
+}
+
+/**
+ * Graded confidence instead of a bare pass/fail, so the UI can say "72/100"
+ * rather than a blunt accept/reject. An exact match scores highest; a
+ * same-person-but-different-formatting mismatch (the common case) still
+ * scores decently since it's a low-risk, easily fixed issue; anything that
+ * fails even the lenient check scores low.
+ */
+function nameConsistencyScore(exactMatchPasses: boolean, samePersonPasses: boolean): number {
+  if (exactMatchPasses) return 100;
+  if (samePersonPasses) return 65;
+  return 20;
+}
+
+/** Scores the certificate's age against the recency window, degrading smoothly past it rather than cliff-dropping. */
+function certificateValidityScore(ageMonths: number, recencyMonths: number): number {
+  if (ageMonths <= recencyMonths) {
+    return clampScore(100 - (ageMonths / recencyMonths) * 30);
+  }
+  const excessMonths = ageMonths - recencyMonths;
+  return clampScore(70 - excessMonths * 8);
+}
+
+/** Scores income against the ceiling as a ratio, degrading smoothly past it rather than cliff-dropping. */
+function incomeCeilingScore(income: number, ceiling: number): number {
+  const ratio = income / ceiling;
+  if (ratio <= 1) {
+    return clampScore(100 - ratio * 25);
+  }
+  const overRatio = ratio - 1;
+  return clampScore(75 - overRatio * 100);
+}
+
 export function evaluateNameConsistency(docs: DocumentFields, t: Translate): NameRuleResult {
   const names = [
     { source: t('docAadhaar'), value: docs.aadhaar.name },
@@ -82,6 +118,7 @@ export function evaluateNameConsistency(docs: DocumentFields, t: Translate): Nam
     estimatedFixDays: nameConsistencyRule.estimatedFixDays,
     severity: nameConsistencyRule.severity,
     passes,
+    score: nameConsistencyScore(exactMatchPasses, samePersonPasses),
     message: mismatchPair
       ? t('nameMismatchMsg', {
           sourceA: mismatchPair.a.source,
@@ -131,6 +168,7 @@ export function evaluateCertificateValidity(docs: DocumentFields, t: Translate):
     estimatedFixDays: certificateValidityRule.estimatedFixDays,
     severity: certificateValidityRule.severity,
     passes,
+    score: certificateValidityScore(ageMonths, certificateValidityRule.recencyMonths),
     message: t(passes ? 'certValidPassMsg' : 'certValidFailMsg', {
       months: ageMonths,
       recency: certificateValidityRule.recencyMonths,
@@ -153,6 +191,7 @@ export function evaluateIncomeCeiling(docs: DocumentFields, rule: IncomeCeilingR
     estimatedFixDays: rule.estimatedFixDays,
     severity: rule.severity,
     passes,
+    score: incomeCeilingScore(income, rule.ceiling),
     message: t(passes ? 'incomePassMsg' : 'incomeFailMsg', {
       income: fmt(income),
       ceiling: fmt(rule.ceiling),
@@ -167,6 +206,8 @@ export interface EvaluationResult {
   income: RuleResult;
   all: RuleResult[];
   overallReady: boolean;
+  /** 0-100. Weighted so the worst-scoring rule drags the total down, not just an average. */
+  readinessScore: number;
   fixDaysNeeded: number;
   daysLeft: number;
 }
@@ -186,5 +227,13 @@ export function evaluateAll(docs: DocumentFields, incomeRule: IncomeCeilingRule,
     .reduce((longest, r) => Math.max(longest, r.estimatedFixDays), 0);
   const daysLeft = daysBetween(REFERENCE_DATE, APPLICATION_DEADLINE);
 
-  return { name, certificate, income, all, overallReady, fixDaysNeeded, daysLeft };
+  // Half average, half worst-of — a single weak rule pulls the score down hard
+  // (matches how a real verifier behaves: one bad document sinks the whole
+  // application) while still giving partial credit for the rules that are fine.
+  const scores = all.map((r) => r.score);
+  const averageScore = scores.reduce((sum, s) => sum + s, 0) / scores.length;
+  const worstScore = Math.min(...scores);
+  const readinessScore = clampScore(0.5 * worstScore + 0.5 * averageScore);
+
+  return { name, certificate, income, all, overallReady, readinessScore, fixDaysNeeded, daysLeft };
 }

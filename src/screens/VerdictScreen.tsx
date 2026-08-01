@@ -38,6 +38,55 @@ function isNameResult(r: RuleResult): r is NameRuleResult {
   return 'samePerson' in r && 'exactMatch' in r;
 }
 
+function scoreColor(score: number): string {
+  if (score >= 85) return '#059669'; // emerald-600
+  if (score >= 60) return '#d97706'; // amber-600
+  return '#dc2626'; // red-600
+}
+
+function ScoreRing({ score, label }: { score: number; label: string }) {
+  const radius = 32;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - score / 100);
+  const color = scoreColor(score);
+
+  return (
+    <div className="flex shrink-0 flex-col items-center gap-1">
+      <div className="relative flex h-[76px] w-[76px] items-center justify-center">
+        <svg viewBox="0 0 76 76" className="h-[76px] w-[76px] -rotate-90">
+          <circle cx="38" cy="38" r={radius} fill="none" stroke="#e2e8f0" strokeWidth={8} />
+          <circle
+            cx="38"
+            cy="38"
+            r={radius}
+            fill="none"
+            stroke={color}
+            strokeWidth={8}
+            strokeDasharray={circumference}
+            strokeDashoffset={offset}
+            strokeLinecap="round"
+            style={{ transition: 'stroke-dashoffset 0.4s ease-out' }}
+          />
+        </svg>
+        <span className="absolute text-xl font-bold text-slate-800">{score}</span>
+      </div>
+      <span className="text-center text-[11px] leading-tight font-medium text-slate-500">{label}</span>
+    </div>
+  );
+}
+
+function ScoreBadge({ score }: { score: number }) {
+  const color = scoreColor(score);
+  return (
+    <span
+      className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold"
+      style={{ color, borderColor: color, backgroundColor: `${color}14` }}
+    >
+      {score}/100
+    </span>
+  );
+}
+
 function SubVerdictPill({ verdict }: { verdict: SubVerdict }) {
   return (
     <div
@@ -61,9 +110,12 @@ function RuleCard({ result, t }: { result: RuleResult; t: (key: TranslationKey, 
     <div className={`rounded-lg border border-slate-200 border-l-4 ${severityColor} bg-white p-4 shadow-sm`}>
       <div className="flex items-start justify-between gap-3">
         <h4 className="text-sm font-semibold text-slate-900">{t(result.title as TranslationKey)}</h4>
-        <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
-          {result.sourceClause}
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <ScoreBadge score={result.score} />
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+            {result.sourceClause}
+          </span>
+        </div>
       </div>
       <p className="mt-2 text-sm text-slate-700">{result.message}</p>
 
@@ -107,21 +159,24 @@ export function VerdictScreen({ evaluation, isChecking, onBack, onViewPlan }: Pr
   return (
     <div className="flex flex-col gap-5">
       <div
-        className={`rounded-lg border p-5 ${
+        className={`flex items-center gap-4 rounded-lg border p-5 ${
           evaluation.overallReady ? 'border-emerald-200 bg-emerald-50' : 'border-amber-200 bg-amber-50'
         }`}
       >
-        <p className={`text-xs font-medium tracking-wide uppercase ${evaluation.overallReady ? 'text-emerald-700' : 'text-amber-700'}`}>
-          {t('predictedReadiness')}
-        </p>
-        <h2 className={`mt-1 text-2xl font-semibold ${evaluation.overallReady ? 'text-emerald-900' : 'text-amber-900'}`}>
-          {t(evaluation.overallReady ? 'readyToSubmit' : 'notReadyYet')}
-        </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          {evaluation.overallReady
-            ? t('noInconsistencies')
-            : t('checksNeedAttention', { failing: failing.length, total: evaluation.all.length })}
-        </p>
+        <ScoreRing score={evaluation.readinessScore} label={t('readinessScoreLabel')} />
+        <div className="min-w-0 flex-1">
+          <p className={`text-xs font-medium tracking-wide uppercase ${evaluation.overallReady ? 'text-emerald-700' : 'text-amber-700'}`}>
+            {t('predictedReadiness')}
+          </p>
+          <h2 className={`mt-1 text-2xl font-semibold ${evaluation.overallReady ? 'text-emerald-900' : 'text-amber-900'}`}>
+            {t(evaluation.overallReady ? 'readyToSubmit' : 'notReadyYet')}
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {evaluation.overallReady
+              ? t('noInconsistencies')
+              : t('checksNeedAttention', { failing: failing.length, total: evaluation.all.length })}
+          </p>
+        </div>
       </div>
 
       {!evaluation.overallReady && (
@@ -174,9 +229,15 @@ export function VerdictScreen({ evaluation, isChecking, onBack, onViewPlan }: Pr
         <div className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-slate-800">{t('alreadyChecksOut')}</h3>
           {passing.map((r) => (
-            <div key={r.ruleId} className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600">
-              <span className="text-emerald-500">✓</span>
-              {t(r.title as TranslationKey)}
+            <div
+              key={r.ruleId}
+              className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600"
+            >
+              <span className="flex items-center gap-2">
+                <span className="text-emerald-500">✓</span>
+                {t(r.title as TranslationKey)}
+              </span>
+              <ScoreBadge score={r.score} />
             </div>
           ))}
         </div>

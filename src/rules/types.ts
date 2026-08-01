@@ -20,6 +20,8 @@ export interface RuleResult {
   estimatedFixDays: number;
   severity: Severity;
   passes: boolean;
+  /** 0-100, how close this rule is to passing — not just pass/fail. */
+  score: number;
   message: string;
   fixSuggestion: string;
 }

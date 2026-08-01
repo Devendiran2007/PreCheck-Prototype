@@ -61,6 +61,8 @@ const dict = {
     hi: 'योजना नियमों के विरुद्ध दस्तावेज़ जांचे जा रहे हैं…',
   },
   predictedReadiness: { en: 'Predicted readiness', hi: 'अनुमानित तैयारी' },
+  readinessScoreLabel: { en: 'Readiness score', hi: 'तैयारी स्कोर' },
+  scoreBadge: { en: '{{score}}/100', hi: '{{score}}/100' },
   readyToSubmit: { en: 'Ready to submit', hi: 'जमा करने के लिए तैयार' },
   notReadyYet: { en: 'Not ready yet', hi: 'अभी तैयार नहीं' },
   noInconsistencies: {
@@ -188,8 +190,8 @@ const dict = {
     hi: 'व्हाइटस्पेस हटाने के बाद स्ट्रिंग समान हैं, इसलिए एक सख्त सटीक-मिलान सत्यापनकर्ता उन्हें स्वीकार करेगा।',
   },
   exactMatchFailDetail: {
-    en: 'Strings differ character-for-character, so a strict exact-match verifier is likely to reject this pairing.',
-    hi: 'स्ट्रिंग अक्षर-दर-अक्षर भिन्न हैं, इसलिए एक सख्त सटीक-मिलान सत्यापनकर्ता इस जोड़ी को अस्वीकार कर सकता है।',
+    en: 'Strings differ character-for-character, so a strict exact-match verifier is unlikely to accept this pairing automatically — that pulls the match score down below.',
+    hi: 'स्ट्रिंग अक्षर-दर-अक्षर भिन्न हैं, इसलिए एक सख्त सटीक-मिलान सत्यापनकर्ता इस जोड़ी को स्वतः स्वीकार करने की संभावना कम है — इससे नीचे मिलान स्कोर घट जाता है।',
   },
 
   // Rule engine — certificate validity
